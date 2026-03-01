@@ -72,3 +72,155 @@ This allows:
 After unpivoting, the `total` column was removed to prevent duplication issues.
 
 Totals are calculated dynamically using:
+Total Addicts = SUM(Addicts)
+
+---
+
+#### ✔ Date Handling
+
+- Confirmed `date` columns are properly formatted as **Date type**
+- Extracted Year using:
+Year = YEAR([Date])
+
+
+---
+
+### **3️⃣ Data Modeling (Star Schema Design)**
+
+To ensure Year and State slicers filter all visuals correctly, a proper dimensional model was implemented.
+
+Two dimension tables were created:
+
+---
+
+### 🗓 **DateTable**
+DateTable =
+ADDCOLUMNS(
+CALENDAR(
+MIN(drug_addicts_age[date]),
+MAX(drug_addicts_age[date])
+),
+"Year", YEAR([Date])
+)
+
+Purpose:
+- Centralized time filtering
+- Enables Year slicer to control all fact tables
+
+---
+
+### 📍 **StateTable**
+StateTable =
+DISTINCT(
+UNION(
+SELECTCOLUMNS(drug_addicts_age, "State", drug_addicts_age[state]),
+SELECTCOLUMNS(drug_addicts_occupation, "State", drug_addicts_occupation[state]),
+SELECTCOLUMNS(drug_addicts_education, "State", drug_addicts_education[state]),
+SELECTCOLUMNS(drug_addicts_drugtype, "State", drug_addicts_drugtype[state])
+)
+)
+
+
+Purpose:
+- Centralized state filtering
+- Ensures State slicer affects all visuals
+
+---
+
+### 📌 Final Model Structure
+
+**Fact Tables:**
+- Drug Addicts by Age
+- Drug Addicts by Drug Type
+- Drug Addicts by Education
+- Drug Addicts by Occupation
+
+**Dimension Tables:**
+- DateTable
+- StateTable
+
+This star schema ensures:
+
+- Clean one-to-many relationships
+- No duplicate slicer values
+- Consistent filtering behavior
+- Scalable and maintainable model
+
+---
+
+## 📈 Key Measures Created
+
+- **Total Addicts**
+- **Peak Year**
+- **Peak Year Total**
+- **% Change vs Prior Year**
+- **Top State**
+- **Dominant Drug**
+- **Dominant Drug Total**
+
+Example DAX:
+% Change Latest Year =
+VAR LatestYear =
+MAXX(ALL(drug_addicts_age), drug_addicts_age[Year])
+
+VAR CurrentYearTotal =
+CALCULATE(
+SUM(drug_addicts_age[Addicts]),
+drug_addicts_age[Year] = LatestYear
+)
+
+VAR PreviousYearTotal =
+CALCULATE(
+SUM(drug_addicts_age[Addicts]),
+drug_addicts_age[Year] = LatestYear - 1
+)
+
+RETURN
+DIVIDE(
+CurrentYearTotal - PreviousYearTotal,
+PreviousYearTotal
+)
+
+
+---
+
+## 🎨 Dashboard Features
+
+- Interactive Year slicer
+- Interactive State slicer
+- KPI cards
+- Line chart (trend over time)
+- Bar charts (education & jobs)
+- Pie chart (age distribution)
+- Dynamic dominant drug detection
+- Year-over-Year percentage comparison
+
+---
+
+## 🧠 Key Insights
+
+- Peak year recorded: 2019
+- Dominant drug: Amphetamine-type stimulants (ATS)
+- Certain states consistently record higher cases
+- Clear distribution trends across education and occupation categories
+
+---
+
+## 🛠 Tools Used
+
+- Power BI
+- Power Query
+- DAX
+- Star Schema Modeling
+
+---
+
+## 📌 Project Significance
+
+This project demonstrates practical Business Intelligence skills including:
+
+- Data cleaning and transformation
+- Dimensional modeling
+- Advanced DAX calculations
+- Interactive dashboard design
+- Analytical storytelling using real-world government data
